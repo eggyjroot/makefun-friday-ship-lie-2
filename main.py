@@ -9,16 +9,20 @@ anything outside that range or spanning multiple lines. No network.
 from pathlib import Path
 
 MAX_CHARS = 140
+# Tie-break is by byte count, so the writer also guards the UTF-8 size.
+MAX_BYTES = 140
 
 
 def load_line() -> str:
-    text = (Path(__file__).resolve().parent / "entry.txt").read_text(encoding="utf-8-sig")
-    kept = [chunk.strip() for chunk in text.splitlines() if chunk.strip()]
+    raw = (Path(__file__).resolve().parent / "entry.txt").read_text(encoding="utf-8-sig")
+    kept = [chunk.strip() for chunk in raw.splitlines() if chunk.strip()]
     if len(kept) != 1:
         raise SystemExit(f"entry.txt must hold exactly one line, found {len(kept)}")
     line = kept[0]
     if not 1 <= len(line) <= MAX_CHARS:
         raise SystemExit(f"entry is {len(line)} characters; allowed range is 1-{MAX_CHARS}")
+    if len(line.encode("utf-8")) > MAX_BYTES:
+        raise SystemExit(f"entry is {len(line.encode('utf-8'))} bytes; allowed max is {MAX_BYTES}")
     return line
 
 
